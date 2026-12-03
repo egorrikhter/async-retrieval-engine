@@ -82,6 +82,15 @@ class Settings(BaseSettings):
     db_pool_recycle: Annotated[int, Field(ge=1800, le=3600)] = 1800
     db_pool_pre_ping: bool = True
 
+    app_minio_ssl: bool = False
+
+    app_minio_connect_timeout: Annotated[int, Field(ge=1, le=30)] = 5
+    app_minio_read_timeout: Annotated[int, Field(ge=10, le=60)] = 15
+    app_minio_max_pool_connections: Annotated[int, Field(ge=1, le=30)] = 10
+    app_minio_region_name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1)
+    ] = "us-east-1"
+
     @model_validator(mode="after")
     def validate_prod_constraints(self) -> Self:
         if self.app_env == AppEnv.PROD and self.app_debug:
@@ -106,7 +115,9 @@ class Settings(BaseSettings):
 
     @property
     def minio_endpoint(self) -> str:
-        return f"{self.app_minio_host}:{self.app_minio_port}"
+        if self.app_minio_ssl is False:
+            return f"http://{self.app_minio_host}:{self.app_minio_port}"
+        return f"https://{self.app_minio_host}:{self.app_minio_port}"
 
 
 @lru_cache
