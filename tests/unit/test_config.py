@@ -29,6 +29,7 @@ def _make_settings(
     app_minio_root_password: str = "minio_root_password",
     app_postgres_host: str = "postgres_host",
     app_redis_host: str = "redis_host",
+    app_minio_port: int = 9000,
     app_minio_host: str = "minio_host",
     app_minio_bucket: str = "minio_bucket",
     db_pool_size: int = 5,
@@ -36,6 +37,7 @@ def _make_settings(
     db_pool_timeout: int = 30,
     db_pool_recycle: int = 1800,
     db_pool_pre_ping: bool = True,
+    app_minio_ssl: bool = False,
 ) -> Settings:
     return Settings(
         app_env=app_env,
@@ -47,6 +49,7 @@ def _make_settings(
         app_minio_root_password=SecretStr(app_minio_root_password),
         app_postgres_host=app_postgres_host,
         app_redis_host=app_redis_host,
+        app_minio_port=app_minio_port,
         app_minio_host=app_minio_host,
         app_minio_bucket=app_minio_bucket,
         db_pool_size=db_pool_size,
@@ -54,6 +57,7 @@ def _make_settings(
         db_pool_timeout=db_pool_timeout,
         db_pool_recycle=db_pool_recycle,
         db_pool_pre_ping=db_pool_pre_ping,
+        app_minio_ssl=app_minio_ssl,
     )
 
 
@@ -142,3 +146,21 @@ def test_env_example_contract() -> None:
     expected_keys = {name.lower() for name in Settings.model_fields}
 
     assert env_keys == expected_keys
+
+
+def test_minio_url() -> None:
+    settings = _make_settings(
+        app_minio_ssl=False, app_minio_host="test_host", app_minio_port=9000
+    )
+
+    assert settings.app_minio_ssl is False
+    assert settings.app_minio_host == "test_host"
+    assert settings.app_minio_port == 9000
+    assert settings.minio_endpoint == "http://test_host:9000"
+
+    settings = _make_settings(
+        app_minio_ssl=True, app_minio_host="test_host", app_minio_port=9000
+    )
+
+    assert settings.app_minio_ssl is True
+    assert settings.minio_endpoint == "https://test_host:9000"
