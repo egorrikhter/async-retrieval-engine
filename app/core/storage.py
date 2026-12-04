@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, BinaryIO, Self, cast
 from aioboto3 import Session
 from aiobotocore.config import AioConfig
 from botocore.exceptions import ClientError
+from fastapi import Request
 from pydantic import SecretStr
 
 if TYPE_CHECKING:
@@ -110,3 +111,8 @@ class StorageClient:
 
     async def delete(self, s3_key: str) -> None:
         await self.s3_client.delete_object(Bucket=self.bucket, Key=s3_key)
+
+
+def get_storage(request: Request) -> StorageClient:
+    storage_client = cast("StorageClient", request.app.state.storage_client)
+    return storage_client
