@@ -4,6 +4,8 @@ from arq import create_pool
 from arq.connections import ArqRedis, RedisSettings
 from fastapi import Request
 
+PROCESS_DOCUMENT_TASK = "process_document"
+
 
 def create_redis_settings(
     host: str = "localhost",
