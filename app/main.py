@@ -7,6 +7,7 @@ from app.core.config import get_settings
 from app.core.database import create_session_factory
 from app.core.queue import create_arq_pool, create_redis_settings
 from app.core.storage import StorageClient
+from app.routers.documents import router as document_router
 from app.routers.healthcheck import router as healthcheck_router
 
 
@@ -56,3 +57,4 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 app = FastAPI(lifespan=lifespan)
 
 app.include_router(healthcheck_router)
+app.include_router(document_router)

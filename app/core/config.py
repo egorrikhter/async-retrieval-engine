@@ -91,6 +91,8 @@ class Settings(BaseSettings):
         str, StringConstraints(strip_whitespace=True, min_length=1)
     ] = "us-east-1"
 
+    app_max_file_size_bytes: Annotated[int, Field(gt=0)] = 10 * 1024 * 1024
+
     @model_validator(mode="after")
     def validate_prod_constraints(self) -> Self:
         if self.app_env == AppEnv.PROD and self.app_debug:
