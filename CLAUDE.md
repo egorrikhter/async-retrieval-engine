@@ -58,3 +58,23 @@ When asked to review code or a git diff, follow these strict boundaries:
 - Interview drill (start of session): when the user asks, act as an interviewer on the project's architecture. Ask one question at a time, wait for the user's written answer, then grade it (what is right, what is missing, what is wrong) without dictating a full model answer. End with the 2-3 weakest topics to review, and immediately generate targeted Anki cards for those weak spots (skipping topics already answered 10/10).
 - Anki cards: at most 10 per session (prefer 2-4 targeted cards on drill weak spots and non-trivial session insights), only non-trivial decisions, architectural seams, trade-offs, and bug protections (no basic syntax/imports). Format: Q (as a strict tech lead would ask) -> A (2-4 terse technical points). No code blocks.
 - Architecture walkthrough (30-60 min, user-led): the user explains a module/flow in their own words (why it exists, what breaks without it, alternatives considered). The agent only asks probing questions and points out gaps; it does not lecture.
+
+### Session Start Modes (Trigger Keywords)
+When the user starts a session with one of these trigger words, immediately launch that mode without extra clarifying questions:
+1. **`«Лайт»`** (60-90 min slot — get to coding fast):
+   - Short Interview Drill: 1-2 questions strictly on the last commit / previous session.
+   - Anki cards: skip by default, except emit at most 1 card if an answer is a clear miss (`<6/10`).
+   - Architecture design: skip if continuing an already-designed block; if starting a brand-new block, ask only 1-2 critical design questions (~3 min) to prevent costly rework.
+   - Target: 10-15 min warmup, then straight to coding. Short Session Exit Check at the end if time permits.
+2. **`«Полный»`** (2+ hour slot — default full protocol):
+   - Full Interview Drill (3-4 questions + targeted Anki cards on weak spots).
+   - Full Socratic architecture design for the next block.
+   - Coding + strict code review.
+   - Session Exit Check (5-7 min) at the end.
+3. **`«Только дрилл»`** (30-45 min warmup-only slot, coding happens later):
+   - Full Interview Drill (3-4 questions + targeted Anki cards on weak spots).
+   - Socratic architecture design for the next block and clear task formulation for later.
+   - End the session WITHOUT coding and WITHOUT a Session Exit Check.
+   - Always finish with a 2-3 line summary titled **`«Точка входа на вечер»`** so the user can jump straight into coding later with zero warmup.
+4. **`«В код»` / `«Продолжаем»`** (same-day continuation after `«Только дрилл»`, `«Лайт»`, or `«Полный»`):
+   - Zero drill and zero repeated warmup — resume directly from `«Точка входа на вечер»` or the current in-progress task. End with a Session Exit Check when wrapping up coding for the day.
