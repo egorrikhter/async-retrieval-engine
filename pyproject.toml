@@ -42,7 +42,7 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.4",
     "testcontainers>=4.15.0",
-    "types-aiobotocore-s3>=3.10.0",
+    "types-aioboto3[s3]>=15.5.0,<16",
 ]
 
 
@@ -60,9 +60,6 @@ module = "tests.*"
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
 
-[[tool.mypy.overrides]]
-module = ["aioboto3", "aioboto3.*", "aiobotocore.*", "botocore.*"]
-ignore_missing_imports = true
 
 [tool.pydantic-mypy]
 init_forbid_extra = true
