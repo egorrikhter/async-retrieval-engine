@@ -40,4 +40,10 @@ jobs:
         run: uv run mypy
 
       - name: Run tests with coverage threshold
+        env:
+          APP_POSTGRES_USER: test_user
+          APP_POSTGRES_PASSWORD: test_password
+          APP_POSTGRES_DB: test_db
+          APP_MINIO_ROOT_USER: minioadmin
+          APP_MINIO_ROOT_PASSWORD: minioadmin
         run: uv run pytest -s --cov=app --cov-branch --cov-fail-under=85 tests/
