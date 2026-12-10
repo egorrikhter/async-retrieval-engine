@@ -62,10 +62,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 app = FastAPI(lifespan=lifespan)
 
 
-class _BodyTooLargeError(Exception):
-    detail: str = "Maximum file size exceeds."
-
-
 class LimitSizeMiddleware:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
