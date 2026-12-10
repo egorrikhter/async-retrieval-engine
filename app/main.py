@@ -1,7 +1,10 @@
 from collections.abc import AsyncGenerator
 from contextlib import AsyncExitStack, asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, status
+from starlette.datastructures import Headers
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.config import get_settings
 from app.core.database import create_session_factory
@@ -9,6 +12,8 @@ from app.core.queue import create_arq_pool, create_redis_settings
 from app.core.storage import StorageClient
 from app.routers.documents import router as document_router
 from app.routers.healthcheck import router as healthcheck_router
+
+MAX_MULTIPART_OVERHEAD_BYTES = 64 * 1024
 
 
 @asynccontextmanager
@@ -56,5 +61,70 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
 app = FastAPI(lifespan=lifespan)
 
+
+class _BodyTooLargeError(Exception):
+    detail: str = "Maximum file size exceeds."
+
+
+class LimitSizeMiddleware:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        settings = get_settings()
+
+        content_length = Headers(scope=scope).get("content-length")
+        if content_length is not None:
+            try:
+                length = int(content_length)
+            except ValueError:
+                response = JSONResponse(
+                    status_code=400,
+                    content={"detail": "Invalid Content-Length header."},
+                )
+                await response(scope, receive, send)
+                return
+
+            if length < 0:
+                response = JSONResponse(
+                    status_code=400,
+                    content={"detail": "Invalid Content-Length header."},
+                )
+                await response(scope, receive, send)
+                return
+
+            if length > settings.app_max_file_size_bytes + MAX_MULTIPART_OVERHEAD_BYTES:
+                response = JSONResponse(
+                    status_code=413, content={"detail": "Maximum file size exceeds."}
+                )
+                await response(scope, receive, send)
+                return
+
+        total = 0
+
+        async def wrapped_receive() -> Message:
+            nonlocal total
+            message = await receive()
+            if message["type"] == "http.request":
+                chunk = message.get("body", b"")
+                total += len(chunk)
+                if (
+                    total
+                    > settings.app_max_file_size_bytes + MAX_MULTIPART_OVERHEAD_BYTES
+                ):
+                    raise HTTPException(
+                        status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                        detail="Maximum file size exceeds.",
+                    )
+            return message
+
+        await self.app(scope, wrapped_receive, send)
+
+
+app.add_middleware(LimitSizeMiddleware)
 app.include_router(healthcheck_router)
 app.include_router(document_router)

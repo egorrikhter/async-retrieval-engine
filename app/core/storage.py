@@ -1,4 +1,4 @@
-from contextlib import AbstractAsyncContextManager, AsyncExitStack
+from contextlib import AsyncExitStack
 from types import TracebackType
 from typing import TYPE_CHECKING, BinaryIO, Self, cast
 
@@ -44,17 +44,14 @@ class StorageClient:
         self._stack = AsyncExitStack()
 
         self._client = await self._stack.enter_async_context(
-            cast(
-                "AbstractAsyncContextManager[S3Client]",
-                self.session.client(
-                    "s3",
-                    endpoint_url=self.endpoint_url,
-                    aws_access_key_id=self.access_key,
-                    aws_secret_access_key=self.secret_key.get_secret_value(),
-                    config=self.config,
-                    region_name=self.region_name,
-                ),
-            )
+            self.session.client(
+                "s3",
+                endpoint_url=self.endpoint_url,
+                aws_access_key_id=self.access_key,
+                aws_secret_access_key=self.secret_key.get_secret_value(),
+                config=self.config,
+                region_name=self.region_name,
+            ),
         )
         return self
 
