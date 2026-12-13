@@ -4,7 +4,7 @@ import pytest
 from botocore.exceptions import ClientError
 from pydantic import SecretStr
 
-from app.core.storage import StorageClient
+from app.core.storage import StorageClient, StorageObjectNotFoundError
 
 
 async def test_ensure_bucket(minio_client: StorageClient) -> None:
@@ -39,7 +39,8 @@ async def test_delete_doc(minio_client: StorageClient) -> None:
             Bucket="test-bucket", Key="test-delete.txt"
         )
 
-    assert exc_info.value.response["ResponseMetadata"]["HTTPStatusCode"] == 404
+    status = exc_info.value.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+    assert status == 404
 
 
 async def test_out_of_async() -> None:
@@ -54,3 +55,18 @@ async def test_out_of_async() -> None:
     buf = BytesIO(b"some bytest")
     with pytest.raises(RuntimeError):
         await client.upload(s3_key="test", mime_type="test", file_obj=buf)
+
+
+async def test_download(minio_client: StorageClient) -> None:
+    await minio_client.ensure_bucket()
+    buf = BytesIO(b"some bytes")
+    s3_key = "test-download.txt"
+    await minio_client.upload(file_obj=buf, s3_key=s3_key, mime_type="text/plain")
+    resp = await minio_client.download(s3_key)
+    assert resp == buf.getvalue()
+
+
+async def test_invalid_download(minio_client: StorageClient) -> None:
+    await minio_client.ensure_bucket()
+    with pytest.raises(StorageObjectNotFoundError):
+        await minio_client.download("some_s3_key")
