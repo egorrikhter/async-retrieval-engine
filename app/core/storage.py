@@ -12,6 +12,10 @@ if TYPE_CHECKING:
     from types_aiobotocore_s3.client import S3Client
 
 
+class StorageObjectNotFoundError(Exception):
+    pass
+
+
 class StorageClient:
     def __init__(
         self,
@@ -108,6 +112,23 @@ class StorageClient:
 
     async def delete(self, s3_key: str) -> None:
         await self.s3_client.delete_object(Bucket=self.bucket, Key=s3_key)
+
+    async def download(self, s3_key: str) -> bytes:
+        try:
+            resp = await self.s3_client.get_object(Bucket=self.bucket, Key=s3_key)
+        except ClientError as exc:
+            error = exc.response.get("Error", {})
+            status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+            code = error.get("Code")
+            if status == 404 or code in {"404", "NoSuchKey", "NotFound"}:
+                raise StorageObjectNotFoundError(
+                    f"File {s3_key} was not found in {self.bucket}."
+                ) from exc
+            raise
+        async with resp["Body"] as stream:
+            data: bytes = await stream.read()
+
+        return data
 
 
 def get_storage(request: Request) -> StorageClient:
