@@ -38,6 +38,8 @@ def _make_settings(
     db_pool_recycle: int = 1800,
     db_pool_pre_ping: bool = True,
     app_minio_ssl: bool = False,
+    app_chunk_size: int = 1000,
+    app_chunk_overlap_size: int = 200,
 ) -> Settings:
     return Settings(
         app_env=app_env,
@@ -58,6 +60,8 @@ def _make_settings(
         db_pool_recycle=db_pool_recycle,
         db_pool_pre_ping=db_pool_pre_ping,
         app_minio_ssl=app_minio_ssl,
+        app_chunk_size=app_chunk_size,
+        app_chunk_overlap_size=app_chunk_overlap_size,
     )
 
 
@@ -78,6 +82,8 @@ class SettingsOverrides(TypedDict, total=False):
     db_pool_timeout: int
     db_pool_recycle: int
     db_pool_pre_ping: bool
+    app_chunk_size: int
+    app_chunk_overlap_size: int
 
 
 def test_valid_settings_load() -> None:
@@ -115,6 +121,24 @@ def test_settings_secrets_masked() -> None:
 def test_settings_prod_invariants(
     overrides: SettingsOverrides, expected_msg: str
 ) -> None:
+    with pytest.raises(ValidationError, match=expected_msg):
+        _ = _make_settings(**overrides)
+
+
+@pytest.mark.parametrize(
+    ("overrides", "expected_msg"),
+    [
+        (
+            {"app_chunk_size": 1000, "app_chunk_overlap_size": 1001},
+            "Chunk overlap must be lower than chunk size.",
+        ),
+        (
+            {"app_chunk_size": 1000, "app_chunk_overlap_size": 1000},
+            "Chunk overlap must be lower than chunk size.",
+        ),
+    ],
+)
+def test_settings_overlap_size(overrides: SettingsOverrides, expected_msg: str) -> None:
     with pytest.raises(ValidationError, match=expected_msg):
         _ = _make_settings(**overrides)
 
