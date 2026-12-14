@@ -93,6 +93,15 @@ class Settings(BaseSettings):
 
     app_max_file_size_bytes: Annotated[int, Field(gt=0)] = 10 * 1024 * 1024
 
+    app_chunk_size: Annotated[int, Field(gt=0)] = 1000
+    app_chunk_overlap_size: Annotated[int, Field(ge=0)] = 200
+
+    @model_validator(mode="after")
+    def validate_overlap_size(self) -> Self:
+        if self.app_chunk_overlap_size >= self.app_chunk_size:
+            raise ValueError("Chunk overlap must be lower than chunk size.")
+        return self
+
     @model_validator(mode="after")
     def validate_prod_constraints(self) -> Self:
         if self.app_env == AppEnv.PROD and self.app_debug:
