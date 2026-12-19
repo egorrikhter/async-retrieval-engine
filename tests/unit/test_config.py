@@ -40,6 +40,14 @@ def _make_settings(
     app_minio_ssl: bool = False,
     app_chunk_size: int = 1000,
     app_chunk_overlap_size: int = 200,
+    app_embeddings_api_key: str = "api_key",
+    app_embeddings_base_url: str = "https:base_url",
+    app_embeddings_model: str = "base_model",
+    app_embeddings_dimensions: int = 1536,
+    app_embeddings_batch_size: int = 32,
+    app_embeddings_timeout_seconds: float = 30.0,
+    app_embeddings_max_retries: int = 3,
+    app_embeddings_backoff_base_seconds: float = 1.0,
 ) -> Settings:
     return Settings(
         app_env=app_env,
@@ -62,6 +70,14 @@ def _make_settings(
         app_minio_ssl=app_minio_ssl,
         app_chunk_size=app_chunk_size,
         app_chunk_overlap_size=app_chunk_overlap_size,
+        app_embeddings_api_key=SecretStr(app_embeddings_api_key),
+        app_embeddings_base_url=app_embeddings_base_url,
+        app_embeddings_model=app_embeddings_model,
+        app_embeddings_dimensions=app_embeddings_dimensions,
+        app_embeddings_batch_size=app_embeddings_batch_size,
+        app_embeddings_timeout_seconds=app_embeddings_timeout_seconds,
+        app_embeddings_max_retries=app_embeddings_max_retries,
+        app_embeddings_backoff_base_seconds=app_embeddings_backoff_base_seconds,
     )
 
 
