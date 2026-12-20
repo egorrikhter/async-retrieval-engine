@@ -56,8 +56,8 @@ Set up the background worker to handle I/O-bound tasks: downloading files, chunk
 - [x] Implement task to download the source file from MinIO using `document_id`.
 - [x] Implement text extraction and chunking logic.
 - [x] Integrate external Embeddings API via `httpx` with exponential backoff for `429 Too Many Requests`.
-- [ ] Upsert calculated vectors into the `Chunk` table (`ON CONFLICT DO NOTHING`).
-- [ ] Update `Document` status to `completed` (or `failed` with error logging).
+- [x] Upsert calculated vectors into the `Chunk` table (`ON CONFLICT DO NOTHING`).
+- [x] Update `Document` status to `completed` (or `failed` with error logging).
 
 ---
 

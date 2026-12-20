@@ -105,6 +105,10 @@ class Settings(BaseSettings):
     app_embeddings_max_retries: Annotated[int, Field(ge=0)] = 3
     app_embeddings_backoff_base_seconds: Annotated[float, Field(gt=0)] = 1.0
 
+    app_worker_processing_timeout_seconds: Annotated[int, Field(gt=0)] = 840
+    app_worker_max_tries: Annotated[int, Field(gt=0)] = 3
+    app_worker_defer: Annotated[int, Field(gt=0)] = 5
+
     @model_validator(mode="after")
     def validate_overlap_size(self) -> Self:
         if self.app_chunk_overlap_size >= self.app_chunk_size:
