@@ -130,6 +130,17 @@ class StorageClient:
 
         return data
 
+    async def generate_presigned_url(self, s3_key: str, expires_in: int = 3600) -> str:
+        if expires_in <= 0:
+            raise ValueError("A pre-signed URL cannot be less than or equal to zero")
+
+        presigned_url = await self.s3_client.generate_presigned_url(
+            ClientMethod="get_object",
+            Params={"Bucket": self.bucket, "Key": s3_key},
+            ExpiresIn=expires_in,
+        )
+        return presigned_url
+
 
 def get_storage(request: Request) -> StorageClient:
     storage_client = cast("StorageClient", request.app.state.storage_client)

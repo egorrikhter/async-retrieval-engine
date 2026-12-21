@@ -2,8 +2,9 @@ import asyncio
 import random
 from contextlib import suppress
 from types import TracebackType
-from typing import Self
+from typing import Self, cast
 
+from fastapi import Request
 from httpx import AsyncClient, RequestError
 from pydantic import BaseModel, SecretStr, ValidationError
 
@@ -159,3 +160,8 @@ class EmbeddingClient:
             return [item.embedding for item in sorted_items]
 
         raise EmbeddingsTransientError()
+
+
+def get_embeddings(request: Request) -> EmbeddingClient:
+    embedding_client = cast("EmbeddingClient", request.app.state.embedding_client)
+    return embedding_client

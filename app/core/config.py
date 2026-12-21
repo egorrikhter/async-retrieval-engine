@@ -90,6 +90,7 @@ class Settings(BaseSettings):
     app_minio_region_name: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1)
     ] = "us-east-1"
+    app_minio_presigned_url_expires_seconds: Annotated[int, Field(gt=0)] = 3600
 
     app_max_file_size_bytes: Annotated[int, Field(gt=0)] = 10 * 1024 * 1024
 
