@@ -6,8 +6,17 @@ from uuid import UUID, uuid4
 
 import magic
 from arq.connections import ArqRedis
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from sqlalchemy import delete
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    Header,
+    HTTPException,
+    UploadFile,
+    status,
+)
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
@@ -15,7 +24,7 @@ from app.core.database import get_db_session
 from app.core.queue import PROCESS_DOCUMENT_TASK, get_arq_pool
 from app.core.storage import StorageClient, get_storage
 from app.models import Documents, Status
-from app.schemas import DocumentUploadResponse
+from app.schemas import DocumentStatusResponse, DocumentUploadResponse
 
 logger = logging.getLogger(__name__)
 
@@ -140,3 +149,28 @@ async def post_document(
 
     logger.info("The %s task and %s task is queued", document_id, tenant_id)
     return DocumentUploadResponse(document_id=document_id, status=Status.PENDING)
+
+
+@router.get("/{document_id}", response_model=DocumentStatusResponse)
+async def get_document_status(
+    document_id: UUID,
+    tenant_id: Annotated[UUID, Header(alias="X-Tenant-ID")],
+    database: Annotated[AsyncSession, Depends(get_db_session)],
+) -> DocumentStatusResponse:
+
+    doc = (
+        await database.execute(
+            select(Documents).where(
+                Documents.document_id == document_id,
+                Documents.tenant_id == tenant_id,
+                Documents.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+
+    if doc is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Document not found."
+        )
+
+    return DocumentStatusResponse.model_validate(doc)

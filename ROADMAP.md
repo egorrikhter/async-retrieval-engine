@@ -67,7 +67,7 @@ Set up the background worker to handle I/O-bound tasks: downloading files, chunk
 Create the endpoints for querying the vector database and checking the ingestion status of uploaded documents.
 
 ### Acceptance Criteria
-- [ ] Create `GET /api/v1/documents/{document_id}` endpoint for clients to poll processing status.
+- [x] Create `GET /api/v1/documents/{document_id}` endpoint for clients to poll processing status.
 - [ ] Create `POST /api/v1/search` endpoint accepting a JSON payload (search query and optional metadata filters like `tenant_id`).
 - [ ] Implement SQLAlchemy query executing vector similarity search (cosine distance) with Pre-filtering via B-Tree indices.
 - [ ] Format the API response to include the source text chunk, document metadata, and MinIO download URL.
