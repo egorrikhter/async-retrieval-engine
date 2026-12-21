@@ -37,12 +37,12 @@ Design and implement the PostgreSQL database schema using SQLAlchemy 2.0, includ
 Create the asynchronous HTTP endpoint to receive files from clients, store them in object storage, and initialize the state machine.
 
 ### Acceptance Criteria
-- [ ] Implement async S3/MinIO client (e.g., using `aioboto3` or `httpx`) for file uploads.
-- [ ] Create `POST /api/v1/documents` endpoint accepting `multipart/form-data`.
-- [ ] Upload the received file to MinIO bucket.
-- [ ] Insert a new `Document` record into the database with `status = 'pending'`.
-- [ ] Enqueue a background task in Arq (stub implementation).
-- [ ] Return `202 Accepted` HTTP status with `document_id` and initial status.
+- [x] Implement async S3/MinIO client (e.g., using `aioboto3` or `httpx`) for file uploads.
+- [x] Create `POST /api/v1/documents` endpoint accepting `multipart/form-data`.
+- [x] Upload the received file to MinIO bucket.
+- [x] Insert a new `Document` record into the database with `status = 'pending'`.
+- [x] Enqueue a background task in Arq (stub implementation).
+- [x] Return `202 Accepted` HTTP status with `document_id` and initial status.
 
 ---
 
@@ -52,12 +52,12 @@ Create the asynchronous HTTP endpoint to receive files from clients, store them 
 Set up the background worker to handle I/O-bound tasks: downloading files, chunking text, and fetching embeddings from an external LLM API.
 
 ### Acceptance Criteria
-- [ ] Bootstrap Arq worker process in a separate Docker container.
-- [ ] Implement task to download the source file from MinIO using `document_id`.
-- [ ] Implement text extraction and chunking logic.
-- [ ] Integrate external Embeddings API via `httpx` with exponential backoff for `429 Too Many Requests`.
-- [ ] Upsert calculated vectors into the `Chunk` table (`ON CONFLICT DO NOTHING`).
-- [ ] Update `Document` status to `completed` (or `failed` with error logging).
+- [x] Bootstrap Arq worker process in a separate Docker container.
+- [x] Implement task to download the source file from MinIO using `document_id`.
+- [x] Implement text extraction and chunking logic.
+- [x] Integrate external Embeddings API via `httpx` with exponential backoff for `429 Too Many Requests`.
+- [x] Upsert calculated vectors into the `Chunk` table (`ON CONFLICT DO NOTHING`).
+- [x] Update `Document` status to `completed` (or `failed` with error logging).
 
 ---
 

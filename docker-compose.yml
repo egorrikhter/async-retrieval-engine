@@ -43,7 +43,7 @@ services:
         restart: "unless-stopped"
         command: redis-server --appendonly yes --maxmemory-policy noeviction --requirepass ${APP_REDIS_PASSWORD}
         healthcheck:
-          test: ["CMD", "redis-cli", "-a ${APP_REDIS_PASSWORD}" , "ping"]
+          test: ["CMD", "redis-cli", "-a", "${APP_REDIS_PASSWORD}" , "ping"]
           interval: 5s
           retries: 5
           timeout: 3s
@@ -52,6 +52,25 @@ services:
         ports:
             - "6379:6379"
 
+    worker:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        restart: "unless-stopped"
+        command: ["arq", "app.worker.WorkerSettings"]
+        env_file:
+            - .env
+        environment:
+            APP_POSTGRES_HOST: postgres
+            APP_REDIS_HOST: redis
+            APP_MINIO_HOST: minio
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+            minio:
+                condition: service_healthy
 
 volumes:
     postgres_data:

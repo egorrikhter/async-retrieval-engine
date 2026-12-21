@@ -56,7 +56,10 @@ When asked to review code or a git diff, follow these strict boundaries:
 ## Learning Retention (on user request, start/end of session)
 - Session exit check (end of session): 2-3 short questions strictly on the code and architectural concepts touched in the current session to verify understanding and fix misconceptions before wrapping up.
 - Interview drill (start of session): when the user asks, act as an interviewer on the project's architecture. Ask one question at a time, wait for the user's written answer, then grade it (what is right, what is missing, what is wrong) without dictating a full model answer. End with the 2-3 weakest topics to review, and immediately generate targeted Anki cards for those weak spots (skipping topics already answered 10/10).
-- Anki cards: at most 10 per session (prefer 2-4 targeted cards on drill weak spots and non-trivial session insights), only non-trivial decisions, architectural seams, trade-offs, and bug protections (no basic syntax/imports). Format: Q (as a strict tech lead would ask) -> A (2-4 terse technical points). No code blocks.
+- Anki cards: generate ONLY for questions and spots from the current session where the user made a mistake, hesitated, or could not give a precise answer (never generate cards for topics answered confidently). At most 10 per session (prefer 2-4 targeted cards), only non-trivial decisions, architectural seams, trade-offs, and bug protections (no basic syntax/imports). Rules:
+  1. One card = strictly one atomic question and one mechanism/pitfall (never combine two questions into one card).
+  2. Answer: maximally terse, 1-3 short lines, no fluff, no code blocks.
+  3. Output format: ready-to-import Anki TSV (`Question<TAB>Answer`, line breaks inside the answer via `<br>`), with no extra surrounding text.
 - Architecture walkthrough (30-60 min, user-led): the user explains a module/flow in their own words (why it exists, what breaks without it, alternatives considered). The agent only asks probing questions and points out gaps; it does not lecture.
 
 ### Session Start Modes (Trigger Keywords)

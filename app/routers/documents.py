@@ -114,7 +114,9 @@ async def post_document(
         ) from exc
 
     try:
-        await arq.enqueue_job(PROCESS_DOCUMENT_TASK, str(document_id))
+        await arq.enqueue_job(
+            PROCESS_DOCUMENT_TASK, str(document_id), _job_id=str(document_id)
+        )
     except Exception as exc:
         logger.exception("Failed to queue the task for the item %s", document_id)
         try:

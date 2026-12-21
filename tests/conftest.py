@@ -9,7 +9,12 @@ from arq.connections import ArqRedis, RedisSettings
 from pydantic import SecretStr
 from sqlalchemy import URL
 from sqlalchemy.engine import make_url
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 from testcontainers.community.postgres import PostgresContainer
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.image import DockerImage
@@ -57,6 +62,16 @@ async def db_engine(test_container: URL) -> AsyncIterator[AsyncEngine]:
         yield async_engine
     finally:
         await async_engine.dispose()
+
+
+@pytest.fixture(scope="function")
+async def session_factory(
+    db_engine: AsyncEngine,
+) -> AsyncGenerator[async_sessionmaker[AsyncSession]]:
+    sessionmaker = async_sessionmaker(
+        bind=db_engine, class_=AsyncSession, expire_on_commit=False
+    )
+    yield sessionmaker
 
 
 @pytest.fixture(scope="function")

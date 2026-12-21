@@ -93,6 +93,28 @@ class Settings(BaseSettings):
 
     app_max_file_size_bytes: Annotated[int, Field(gt=0)] = 10 * 1024 * 1024
 
+    app_chunk_size: Annotated[int, Field(gt=0)] = 1000
+    app_chunk_overlap_size: Annotated[int, Field(ge=0)] = 200
+
+    app_embeddings_api_key: Annotated[SecretStr, Field(min_length=1)]
+    app_embeddings_base_url: CleanStr = "https://api.openai.com/v1"
+    app_embeddings_model: CleanStr = "text-embedding-3-small"
+    app_embeddings_dimensions: Annotated[int, Field(gt=0)] = 1536
+    app_embeddings_batch_size: Annotated[int, Field(ge=1, le=2048)] = 32
+    app_embeddings_timeout_seconds: Annotated[float, Field(gt=0)] = 30.0
+    app_embeddings_max_retries: Annotated[int, Field(ge=0)] = 3
+    app_embeddings_backoff_base_seconds: Annotated[float, Field(gt=0)] = 1.0
+
+    app_worker_processing_timeout_seconds: Annotated[int, Field(gt=0)] = 840
+    app_worker_max_tries: Annotated[int, Field(gt=0)] = 3
+    app_worker_defer: Annotated[int, Field(gt=0)] = 5
+
+    @model_validator(mode="after")
+    def validate_overlap_size(self) -> Self:
+        if self.app_chunk_overlap_size >= self.app_chunk_size:
+            raise ValueError("Chunk overlap must be lower than chunk size.")
+        return self
+
     @model_validator(mode="after")
     def validate_prod_constraints(self) -> Self:
         if self.app_env == AppEnv.PROD and self.app_debug:
