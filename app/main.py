@@ -13,6 +13,7 @@ from app.core.queue import create_arq_pool, create_redis_settings
 from app.core.storage import StorageClient
 from app.routers.documents import router as document_router
 from app.routers.healthcheck import router as healthcheck_router
+from app.routers.search import router as search_router
 
 MAX_MULTIPART_OVERHEAD_BYTES = 64 * 1024
 
@@ -139,3 +140,4 @@ class LimitSizeMiddleware:
 app.add_middleware(LimitSizeMiddleware)
 app.include_router(healthcheck_router)
 app.include_router(document_router)
+app.include_router(search_router)
