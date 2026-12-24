@@ -21,6 +21,7 @@ from testcontainers.core.image import DockerImage
 from testcontainers.core.wait_strategies import LogMessageWaitStrategy
 
 from app.core.database import get_db_session
+from app.core.embeddings import EmbeddingClient, get_embeddings
 from app.core.queue import (
     create_arq_pool,
     create_redis_settings,
@@ -30,6 +31,8 @@ from app.core.storage import StorageClient, get_storage
 from app.main import app
 
 alembic_ini_path = Path(__file__).resolve().parents[1] / "alembic.ini"
+
+TEST_EMBEDDINGS_BASE_URL = "https://api.test-embeddings.local/v1"
 
 
 @pytest.fixture
@@ -148,14 +151,33 @@ async def arq_pool(
         await arq.aclose()
 
 
+@pytest.fixture(scope="function")
+async def embedding_client() -> AsyncIterator[EmbeddingClient]:
+    async with EmbeddingClient(
+        api_key=SecretStr("test_api_key"),
+        base_url=TEST_EMBEDDINGS_BASE_URL,
+        model="fake_model",
+        dimensions=1536,
+        batch_size=32,
+        timeout_seconds=30.0,
+        max_retries=1,
+        backoff_base_seconds=0.0,
+    ) as client:
+        yield client
+
+
 @pytest.fixture
 async def api_client(
-    db_session: AsyncSession, minio_client: StorageClient, arq_pool: ArqRedis
+    db_session: AsyncSession,
+    minio_client: StorageClient,
+    arq_pool: ArqRedis,
+    embedding_client: EmbeddingClient,
 ) -> AsyncGenerator[httpx.AsyncClient, None]:
     await minio_client.ensure_bucket()
     app.dependency_overrides[get_db_session] = lambda: db_session
     app.dependency_overrides[get_arq_pool] = lambda: arq_pool
     app.dependency_overrides[get_storage] = lambda: minio_client
+    app.dependency_overrides[get_embeddings] = lambda: embedding_client
 
     try:
         transport = httpx.ASGITransport(app=app)
