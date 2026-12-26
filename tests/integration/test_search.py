@@ -5,10 +5,12 @@ from uuid import uuid4
 import httpx
 import pytest
 import respx
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.storage import StorageClient
 from app.models import Chunks, Documents, Status
+from app.routers.search import build_search_query
 from tests.conftest import TEST_EMBEDDINGS_BASE_URL
 
 
@@ -399,3 +401,25 @@ async def test_search_validation_errors(
     response = await api_client.post("/api/v1/search", json=payload, headers=headers)
 
     assert response.status_code == 422
+
+
+async def test_search_query_uses_btree_prefiltering(
+    db_session: AsyncSession,
+) -> None:
+
+    tenant_id = uuid4()
+    top_k = 5
+    stmt = build_search_query(
+        tenant_id=tenant_id, query_vec=_create_embedding(1.0, 0.0), top_k=top_k
+    )
+
+    await db_session.execute(text("SET LOCAL enable_seqscan = off"))
+    compiled = stmt.compile(
+        dialect=db_session.get_bind().dialect, compile_kwargs={"literal_binds": True}
+    )
+    plan_rows = (await db_session.execute(text(f"EXPLAIN {compiled}"))).scalars().all()
+    plan_text = "\n".join(plan_rows)
+
+    assert "idx_tenant_id" in plan_text
+    assert "idx_chunks_embeddings" not in plan_text
+    assert "CTE Scan on filtered" in plan_text
