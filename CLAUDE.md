@@ -52,6 +52,7 @@ When asked to review code or a git diff, follow these strict boundaries:
 
 ## Git Workflow
 - Use Conventional Commits format (`feat:`, `fix:`, `chore:`, `test:`).
+- Commit after every logically completed step (once linters/type checks/tests pass), and push to `origin` right after committing or at the end of every session.
 
 ## Learning Retention (on user request, start/end of session)
 - Session exit check (end of session): 2-3 short questions strictly on the code and architectural concepts touched in the current session to verify understanding and fix misconceptions before wrapping up.

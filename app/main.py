@@ -8,10 +8,12 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.config import get_settings
 from app.core.database import create_session_factory
+from app.core.embeddings import EmbeddingClient
 from app.core.queue import create_arq_pool, create_redis_settings
 from app.core.storage import StorageClient
 from app.routers.documents import router as document_router
 from app.routers.healthcheck import router as healthcheck_router
+from app.routers.search import router as search_router
 
 MAX_MULTIPART_OVERHEAD_BYTES = 64 * 1024
 
@@ -56,6 +58,20 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         arq_pool = await create_arq_pool(redis_settings)
         app.state.arq_pool = arq_pool
         stack.push_async_callback(arq_pool.aclose)
+
+        embedding_client = EmbeddingClient(
+            api_key=settings.app_embeddings_api_key,
+            base_url=settings.app_embeddings_base_url,
+            model=settings.app_embeddings_model,
+            dimensions=settings.app_embeddings_dimensions,
+            batch_size=settings.app_embeddings_batch_size,
+            timeout_seconds=settings.app_embeddings_timeout_seconds,
+            max_retries=settings.app_embeddings_max_retries,
+            backoff_base_seconds=settings.app_embeddings_backoff_base_seconds,
+        )
+        await stack.enter_async_context(embedding_client)
+        app.state.embedding_client = embedding_client
+
         yield
 
 
@@ -124,3 +140,4 @@ class LimitSizeMiddleware:
 app.add_middleware(LimitSizeMiddleware)
 app.include_router(healthcheck_router)
 app.include_router(document_router)
+app.include_router(search_router)

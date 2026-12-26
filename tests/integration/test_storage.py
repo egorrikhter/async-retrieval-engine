@@ -1,5 +1,6 @@
 from io import BytesIO
 
+import httpx
 import pytest
 from botocore.exceptions import ClientError
 from pydantic import SecretStr
@@ -70,3 +71,24 @@ async def test_invalid_download(minio_client: StorageClient) -> None:
     await minio_client.ensure_bucket()
     with pytest.raises(StorageObjectNotFoundError):
         await minio_client.download("some_s3_key")
+
+
+async def test_presigned_url(minio_client: StorageClient) -> None:
+    await minio_client.ensure_bucket()
+    buf = BytesIO(b"some bytes")
+    s3_key = "test-url"
+    await minio_client.upload(file_obj=buf, s3_key=s3_key, mime_type="text/plain")
+    file_url = await minio_client.generate_presigned_url(s3_key=s3_key, expires_in=3600)
+
+    async with httpx.AsyncClient() as client:
+        response = await client.get(file_url)
+
+    assert response.status_code == 200
+    assert response.content == buf.getvalue()
+
+
+async def test_expires_zero(minio_client: StorageClient) -> None:
+    with pytest.raises(ValueError) as exc:
+        await minio_client.generate_presigned_url(s3_key="test", expires_in=0)
+
+    assert "A pre-signed URL cannot be less than or equal to zero" in str(exc.value)
